@@ -4,11 +4,10 @@ Full-stack TypeScript portal for restaurant customers and Chowseek platform admi
 
 ## Hosted backend
 
-This portal uses the existing Chowseek Supabase project directly:
+This portal uses the self-hosted Chowseek Supabase backend directly:
 
 ```text
-ugbindlzyqaktejbxalk
-https://ugbindlzyqaktejbxalk.supabase.co
+https://api.chowseek.com
 ```
 
 Local frontend development uses the hosted Chowseek Auth, Postgres/RLS, and deployed `restaurant-*` Edge Functions. Do not run a separate local Supabase stack for normal portal testing.
@@ -116,7 +115,7 @@ Stripe Checkout always collects a payment method and requires explicit acceptanc
 The live restaurant webhook is separate from Chowseek consumer billing:
 
 ```text
-https://ugbindlzyqaktejbxalk.supabase.co/functions/v1/restaurant-stripe-webhook
+api.chowseek.com -> /functions/v1/restaurant-stripe-webhook
 ```
 
 It subscribes to:
