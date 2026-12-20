@@ -188,3 +188,152 @@ textarea { resize: vertical; line-height: 1.5; }
   flex-shrink: 0;
   object-fit: contain;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #11130F;
+    --surface: #181B15;
+    --surface-2: #1E221A;
+    --ink: #E9E7DF;
+    --muted: #A9AAA0;
+    --green: #C6D59A;
+    --green-dark: #D4E1AF;
+    --green-soft: #2A3416;
+    --line: rgba(233, 231, 223, 0.12);
+    --line-strong: rgba(233, 231, 223, 0.24);
+    --danger: #F28B82;
+    --danger-soft: rgba(242, 139, 130, 0.14);
+    --warning: #F2C37B;
+    --warning-soft: rgba(242, 195, 123, 0.14);
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  }
+
+  .button-primary {
+    color: #202A0B;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  .button-primary:hover:not(:disabled) {
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35);
+  }
+
+  .button-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+
+  .button-secondary:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+
+  .danger {
+    border-color: rgba(242, 139, 130, 0.32);
+    background: rgba(242, 139, 130, 0.08);
+  }
+
+  .notice {
+    border-color: rgba(198, 213, 154, 0.28);
+    color: var(--green);
+  }
+
+  .notice.error {
+    border-color: rgba(242, 139, 130, 0.3);
+    color: var(--danger);
+  }
+
+  .auth-section::before {
+    background: rgba(143, 168, 65, 0.08);
+  }
+
+  .auth-section::after {
+    background: rgba(240, 139, 66, 0.07);
+  }
+
+  .trust-row span {
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .card {
+    background: rgba(24, 27, 21, 0.92);
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.3);
+  }
+
+  label {
+    color: var(--ink);
+  }
+
+  input,
+  select,
+  textarea {
+    border-color: var(--line-strong);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    background: var(--surface);
+    border-color: var(--green);
+    box-shadow: 0 0 0 4px rgba(198, 213, 154, 0.16);
+  }
+
+  .tabs {
+    background: var(--surface);
+  }
+
+  .tab:hover {
+    background: var(--surface-2);
+  }
+
+  .tab.active {
+    background: var(--green);
+    color: #202A0B;
+    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.28);
+  }
+
+  .badge {
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+
+  .badge.scheduled {
+    background: rgba(138, 180, 248, 0.16);
+    color: #A8C7FA;
+  }
+
+  .badge.expired {
+    color: var(--danger);
+  }
+
+  .rate-callout {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  .accent-card {
+    background: #1C2612;
+    border: 1px solid rgba(198, 213, 154, 0.2);
+  }
+
+  .accent-card .kicker {
+    color: var(--green);
+  }
+
+  .accent-card .button-primary {
+    background: var(--green);
+    color: #202A0B;
+  }
+
+  .offer,
+  .admin-row {
+    background: var(--bg);
+  }
+
+  .offer-note {
+    color: var(--muted);
+  }
+}
