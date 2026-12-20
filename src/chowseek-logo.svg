@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg
+  width="170"
+  height="170"
+  viewBox="0 0 180 180"
+  role="img"
+  aria-label="Light mode compass ring around a steaming bowl"
+  shape-rendering="geometricPrecision"
+  xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <linearGradient
+      id="greenLight"
+      x1="24"
+      y1="24"
+      x2="156"
+      y2="156"
+      gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#53661E"/>
+      <stop offset="0.52" stop-color="#405615"/>
+      <stop offset="1" stop-color="#344A0F"/>
+    </linearGradient>
+
+    <linearGradient
+      id="orangeLight"
+      x1="87"
+      y1="52"
+      x2="94"
+      y2="128"
+      gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#DC752D"/>
+      <stop offset="1" stop-color="#CE6224"/>
+    </linearGradient>
+  </defs>
+
+  <g fill="url(#greenLight)">
+    <path d="M 101.0 34.1 A 57 57 0 0 1 145.9 79.0 L 135.4 74.9 A 47 47 0 0 0 105.1 44.6 Z"/>
+    <path d="M 145.9 101.0 A 57 57 0 0 1 101.0 145.9 L 105.1 135.4 A 47 47 0 0 0 135.4 105.1 Z"/>
+    <path d="M 79.0 145.9 A 57 57 0 0 1 34.1 101.0 L 44.6 105.1 A 47 47 0 0 0 74.9 135.4 Z"/>
+    <path d="M 34.1 79.0 A 57 57 0 0 1 79.0 34.1 L 74.9 44.6 A 47 47 0 0 0 44.6 74.9 Z"/>
+  </g>
+
+  <g fill="url(#greenLight)">
+    <path d="M 90 14 L 101.8 44.5 A 47 47 0 0 0 78.2 44.5 Z"/>
+    <path d="M 90 166 L 78.2 135.5 A 47 47 0 0 0 101.8 135.5 Z"/>
+    <path d="M 166 90 L 135.5 101.8 A 47 47 0 0 0 135.5 78.2 Z"/>
+    <path d="M 14 90 L 44.5 78.2 A 47 47 0 0 0 44.5 101.8 Z"/>
+  </g>
+
+  <path
+    d="M 52 94
+       H 128
+       A 38 34 0 0 1 52 94
+       Z"
+    fill="url(#orangeLight)"/>
+
+  <g
+    fill="none"
+    stroke="url(#orangeLight)"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round">
+    <path
+      d="M 75.5 66
+         C 72.5 69, 72.5 72.5, 75.5 75.5
+         C 78.5 78.5, 78.5 82, 75.5 85"/>
+    <path
+      d="M 90 56
+         C 86 60, 86 65.5, 90 70.5
+         C 94 75.5, 94 81, 90 85"/>
+    <path
+      d="M 104.5 66
+         C 101.5 69, 101.5 72.5, 104.5 75.5
+         C 107.5 78.5, 107.5 82, 104.5 85"/>
+  </g>
+</svg>

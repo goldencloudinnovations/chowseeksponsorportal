@@ -180,3 +180,11 @@ textarea { resize: vertical; line-height: 1.5; }
   .admin-inline > * { width: 100% !important; min-width: 0 !important; }
   .admin-hero { align-items: flex-start; flex-direction: column; }
 }
+
+.brand-logo {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
