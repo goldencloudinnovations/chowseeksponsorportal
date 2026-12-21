@@ -7,6 +7,8 @@ const stripeKey = Deno.env.get('RESTAURANT_STRIPE_API_KEY');
 if (!stripeKey) throw new Error('RESTAURANT_STRIPE_API_KEY is required.');
 const stripe = new Stripe(stripeKey, { apiVersion: '2026-07-29.dahlia' });
 const SPONSORSHIP_TERMS_VERSION = '2026-09-15-cpm20';
+const SPONSORSHIP_TERMS_TEXT =
+  'I agree to recurring Chowseek sponsorship billing at $20 per 1,000 recorded sponsored impressions ($0.02 per impression) until canceled.';
 
 function integrationIdentifier() {
   const suffix = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => String.fromCharCode(97 + (n % 26))).join('');
@@ -22,6 +24,9 @@ Deno.serve(
       const body = await req.json();
       const restaurantId = String(body.restaurant_id ?? '');
       if (!restaurantId) throw new Error('Restaurant is required.');
+      if (body.terms_accepted !== true || String(body.terms_version ?? '') !== SPONSORSHIP_TERMS_VERSION) {
+        throw new Error('You must accept the recurring $20 CPM sponsorship billing terms before starting checkout.');
+      }
 
       const admin = context.supabaseAdmin;
       const user = await requireRestaurantOwner(admin, context.userClaims, restaurantId);
@@ -73,17 +78,15 @@ Deno.serve(
       if (existing?.url) return json({ url: existing.url });
 
       const portalUrl = (Deno.env.get('PORTAL_URL') ?? 'https://sponsor.chowseek.com/').replace(/\/$/, '');
+      // Keep Stripe Managed Payments enabled (account default). Do not pass
+      // custom_text or consent_collection here; sponsorship TOS acceptance is
+      // collected in the Sponsor Portal UI and persisted in
+      // public.restaurant_sponsorship_terms_consents before returning the URL.
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer: customerId,
         payment_method_collection: 'always',
         line_items: [{ price: config.stripe_price_id }],
-        consent_collection: { terms_of_service: 'required' },
-        custom_text: {
-          terms_of_service_acceptance: {
-            message: 'I agree to recurring Chowseek sponsorship billing at $20 per 1,000 recorded sponsored impressions ($0.02 per impression) until canceled.',
-          },
-        },
         success_url: `${portalUrl}/?billing=success`,
         cancel_url: `${portalUrl}/?billing=cancelled`,
         client_reference_id: restaurantId,
@@ -92,6 +95,7 @@ Deno.serve(
           plan_key: 'cpm_20',
           chowseek_product: 'restaurant_portal',
           sponsorship_terms_version: SPONSORSHIP_TERMS_VERSION,
+          sponsorship_terms_accepted_in_portal: 'true',
         },
         subscription_data: {
           metadata: {
@@ -99,11 +103,24 @@ Deno.serve(
             plan_key: 'cpm_20',
             chowseek_product: 'restaurant_portal',
             sponsorship_terms_version: SPONSORSHIP_TERMS_VERSION,
+            sponsorship_terms_accepted_in_portal: 'true',
           },
         },
         integration_identifier: integrationIdentifier(),
       }, { idempotencyKey: `chowseek_restaurant_checkout_${restaurantId}_${crypto.randomUUID()}` });
       if (!session.url) throw new Error('Stripe did not return a Checkout URL.');
+
+      const { error: consentError } = await admin
+        .from('restaurant_sponsorship_terms_consents')
+        .insert({
+          restaurant_id: restaurantId,
+          user_id: user.id,
+          terms_version: SPONSORSHIP_TERMS_VERSION,
+          terms_text: SPONSORSHIP_TERMS_TEXT,
+          stripe_checkout_session_id: session.id,
+        });
+      if (consentError) throw consentError;
+
       return json({ url: session.url });
     } catch (error) {
       return json({ error: error instanceof Error ? error.message : String(error) }, 400);

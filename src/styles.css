@@ -536,6 +536,24 @@ textarea { resize: vertical; }
   cursor: pointer;
 }
 
+.terms-box {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.terms-box .check-row {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+
+.terms-box .check-row input {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
 .check-row input {
   width: 16px;
   height: 16px;

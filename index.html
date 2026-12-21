@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#11130F" media="(prefers-color-scheme: dark)" />
     <title>Chowseek Sponsor Portal</title>
     <link rel="icon" type="image/svg+xml" href="./assets/chowseek-logo.svg" />
-    <link rel="stylesheet" href="./assets/styles.css?v=2" />
+    <link rel="stylesheet" href="./assets/styles.css?v=3" />
   </head>
   <body>
     <div class="app-root">
@@ -312,6 +312,12 @@
               <div class="panel">
                 <h2>Usage billing via Stripe</h2>
                 <p class="panel-desc">Stripe meters each deduplicated sponsored impression at $0.02 USD ($20 per 1,000 impressions). Payment details and invoices are managed in Stripe.</p>
+                <div id="billing-terms-wrap" class="terms-box">
+                  <label class="check-row">
+                    <input id="billing-terms-accepted" type="checkbox" />
+                    <span>I agree to recurring Chowseek sponsorship billing at $20 per 1,000 recorded sponsored impressions ($0.02 per impression) until canceled.</span>
+                  </label>
+                </div>
                 <div class="btn-row">
                   <button id="start-billing" class="button button-primary" type="button">Start sponsorship billing</button>
                   <button id="manage-billing" class="button button-secondary" type="button">Manage billing</button>
@@ -392,6 +398,6 @@
         </div>
       </section>
     </div>
-    <script type="module" src="./assets/app.js?v=2"></script>
+    <script type="module" src="./assets/app.js?v=3"></script>
   </body>
 </html>

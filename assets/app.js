@@ -2,6 +2,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0?bundle';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js';
 const FIXED_CPM_CENTS = 2000;
+const SPONSORSHIP_TERMS_VERSION = '2026-09-15-cpm20';
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const $ = (id) => document.getElementById(id);
 const views = { login: $('login-view'), password: $('password-view'), denied: $('denied-view'), portal: $('portal-view') };
@@ -222,6 +223,15 @@ function renderPlacements() {
     $('placements-empty').classList.toggle('hidden', placements.length > 0);
     $('placements-list').innerHTML = placements.map(p => { const [status, cls] = placementStatus(p); return `<article class="offer"><div><div class="offer-meta"><span class="badge ${cls}">${status}</span>${p.campaign_name ? `<span>Campaign <strong>${esc(p.campaign_name)}</strong></span>` : ''}</div><h3>${esc(p.name)}</h3><p class="address-line">${esc(p.address)}</p><p class="offer-note">${esc(p.description)}</p><div class="offer-meta detail-row"><span>${Number(p.impression_count).toLocaleString()} impressions</span><span>${money(spendCents(p))} estimated</span><span>$20 CPM</span></div></div><div class="actions">${canEditRestaurant() ? `<button class="secondary edit-placement" data-id="${esc(p.id)}">Edit</button><button class="secondary toggle-placement" data-id="${esc(p.id)}">${p.active ? 'Pause' : 'Activate'}</button>${p.impression_count === 0 ? `<button class="danger delete-placement" data-id="${esc(p.id)}">Delete</button>` : ''}` : ''}</div></article>`; }).join('');
 }
+function syncBillingStartButton() {
+    const r = currentRestaurant();
+    if (!r)
+        return;
+    const start = $('start-billing');
+    const terms = $('billing-terms-accepted');
+    const managed = !!r.stripe_subscription_id && ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'].includes(r.subscription_status ?? '');
+    start.disabled = !canManageBilling() || managed || !(terms?.checked);
+}
 function renderBilling() {
     const r = currentRestaurant();
     if (!r)
@@ -231,10 +241,16 @@ function renderBilling() {
     $('billing-renewal').textContent = r.current_period_end ? new Date(r.current_period_end).toLocaleDateString() : '—';
     const manage = $('manage-billing');
     const start = $('start-billing');
+    const termsWrap = $('billing-terms-wrap');
+    const terms = $('billing-terms-accepted');
     manage.disabled = !canManageBilling() || !r.stripe_customer_id;
     const managed = !!r.stripe_subscription_id && ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'].includes(r.subscription_status ?? '');
-    start.disabled = !canManageBilling() || managed;
+    if (termsWrap)
+        termsWrap.classList.toggle('hidden', !canManageBilling() || managed);
+    if (terms && managed)
+        terms.checked = false;
     start.textContent = managed ? 'Billing active' : 'Start sponsorship billing';
+    syncBillingStartButton();
     $('billing-owner-note').classList.toggle('hidden', canManageBilling());
 }
 function renderAccount() {
@@ -333,9 +349,13 @@ $('placements-list').addEventListener('click', async (event) => { const target =
         return notice(error.message, true);
     await loadPlacements();
 } });
+$('billing-terms-accepted')?.addEventListener('change', syncBillingStartButton);
 $('start-billing').addEventListener('click', async () => { const r = currentRestaurant(); if (!r || !canManageBilling())
-    return; try {
-    const data = await invoke('restaurant-stripe-checkout', { restaurant_id: r.id });
+    return; const terms = $('billing-terms-accepted'); if (!terms?.checked) {
+    notice('Accept the recurring $20 CPM sponsorship billing terms first.', true);
+    return;
+} try {
+    const data = await invoke('restaurant-stripe-checkout', { restaurant_id: r.id, terms_accepted: true, terms_version: SPONSORSHIP_TERMS_VERSION });
     location.href = data.url;
 }
 catch (error) {
