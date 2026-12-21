@@ -6,174 +6,391 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FBF8F1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#11130F" media="(prefers-color-scheme: dark)" />
-    <title>Chowseek Restaurant Portal</title>
+    <title>Chowseek Sponsor Portal</title>
     <link rel="icon" type="image/svg+xml" href="./assets/chowseek-logo.svg" />
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
   <body>
-    <div class="site-shell">
-      <header class="nav">
-        <div class="container nav-row">
-          <a class="brand" href="https://chowseek.com/" aria-label="Chowseek home">
-            <img class="brand-logo" src="./assets/chowseek-logo.svg" alt="" width="34" height="34" />
-            <span>Chowseek</span>
-            <span class="brand-product">for Restaurants</span>
-          </a>
-          <div class="nav-actions">
-            <span id="session-label" class="session-label"></span>
-            <button id="sign-out" class="button button-secondary hidden" type="button">Sign out</button>
-          </div>
+    <div class="app-root">
+      <!-- Auth / Denied top bar (hidden when inside portal) -->
+      <header id="auth-topbar" class="auth-topbar">
+        <a class="brand" href="https://chowseek.com/" aria-label="Chowseek home">
+          <img class="brand-logo" src="./assets/chowseek-logo.svg" alt="" width="28" height="28" />
+          <span>Chowseek</span>
+          <span class="brand-sub">Sponsor Portal</span>
+        </a>
+        <div class="topbar-right">
+          <span id="session-label" class="session-label"></span>
+          <button id="sign-out" class="button button-secondary hidden" type="button">Sign out</button>
         </div>
       </header>
 
-      <div class="container"><div id="notice" class="notice hidden" role="status"></div></div>
+      <div class="notice-wrap">
+        <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+      </div>
 
-      <main>
-        <section id="login-view" class="auth-section">
-          <div class="container auth-grid">
-            <div class="auth-intro">
-              <span class="eyebrow"><span class="eyebrow-dot"></span>Restaurant portal</span>
-              <h1>Your Chowseek presence, in one place.</h1>
-              <p>Update your restaurant, manage sponsored placements, track impressions, and handle billing without seeing anyone else’s account.</p>
-              <div class="trust-row"><span>One restaurant per account</span><span>$20 CPM</span><span>Stripe billing</span></div>
+      <!-- Sign in -->
+      <section id="login-view" class="auth-page">
+        <div class="panel auth-panel">
+          <h1>Sign in</h1>
+          <p class="panel-desc">Sign in with your Chowseek restaurant or platform admin account.</p>
+          <form id="login-form" class="form-stack">
+            <label class="field">
+              <span>Email</span>
+              <input id="login-email" type="email" autocomplete="email" required />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="login-password" type="password" autocomplete="current-password" required />
+            </label>
+            <button id="login-button" class="button button-primary full" type="submit">Sign in</button>
+          </form>
+          <button id="reset-password" class="link-btn" type="button">Forgot your password?</button>
+        </div>
+      </section>
+
+      <!-- Password change / recovery -->
+      <section id="password-view" class="auth-page hidden">
+        <div class="panel auth-panel">
+          <p id="password-eyebrow" class="section-label">Account security</p>
+          <h1 id="password-title">Change your password</h1>
+          <p id="password-copy" class="panel-desc">Choose a password you don’t use anywhere else.</p>
+          <form id="password-form" class="form-stack">
+            <label id="current-password-wrap" class="field">
+              <span>Current password</span>
+              <input id="current-password" type="password" autocomplete="current-password" />
+            </label>
+            <label class="field">
+              <span>New password (12+ characters)</span>
+              <input id="new-password" type="password" minlength="12" autocomplete="new-password" required />
+            </label>
+            <label class="field">
+              <span>Confirm new password</span>
+              <input id="confirm-password" type="password" minlength="12" autocomplete="new-password" required />
+            </label>
+            <div class="btn-row">
+              <button class="button button-primary" type="submit">Save new password</button>
+              <button id="cancel-password" class="button button-secondary" type="button">Cancel</button>
             </div>
-            <div class="card auth-card">
-              <p class="kicker">Welcome back</p>
-              <h2>Sign in</h2>
-              <p class="card-copy">Use the restaurant account provided by Chowseek.</p>
-              <form id="login-form" class="stack">
-                <label>Email<input id="login-email" type="email" autocomplete="email" required /></label>
-                <label>Password<input id="login-password" type="password" autocomplete="current-password" required /></label>
-                <button id="login-button" class="button button-primary full" type="submit">Sign in</button>
-              </form>
-              <button id="reset-password" class="text-button" type="button">Forgot your password?</button>
-            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- No access -->
+      <section id="denied-view" class="auth-page hidden">
+        <div class="panel auth-panel">
+          <h1>No restaurant assigned</h1>
+          <p class="panel-desc">Your login works, but this account does not have an active restaurant assigned. Contact a Chowseek administrator to grant access.</p>
+        </div>
+      </section>
+
+      <!-- Main Dashboard -->
+      <section id="portal-view" class="dashboard hidden">
+        <aside class="sidebar" aria-label="Portal navigation">
+          <div class="sidebar-brand">
+            <a class="brand" href="https://chowseek.com/" aria-label="Chowseek home">
+              <img class="brand-logo" src="./assets/chowseek-logo.svg" alt="" width="28" height="28" />
+              <span>Chowseek</span>
+            </a>
+            <span class="brand-sub">Sponsor Portal</span>
           </div>
-        </section>
 
-        <section id="password-view" class="auth-section hidden">
-          <div class="container auth-grid single-card-grid">
-            <div class="auth-intro compact-intro">
-              <span class="eyebrow"><span class="eyebrow-dot"></span>Account security</span>
-              <h1 id="password-title">Change your password.</h1>
-              <p id="password-copy">Choose a password you don’t use anywhere else.</p>
+          <nav class="sidebar-nav" aria-label="Workspace sections">
+            <div class="nav-group">
+              <p class="nav-group-label">Restaurant Workspace</p>
+              <button id="restaurant-tab-button" class="tab nav-item active" data-tab="restaurant" type="button">Restaurant Profile</button>
+              <button id="placements-tab-button" class="tab nav-item" data-tab="placements" type="button">Sponsored Results</button>
+              <button id="billing-tab-button" class="tab nav-item" data-tab="billing" type="button">Billing</button>
+              <button class="tab nav-item" data-tab="account" type="button">Account</button>
             </div>
-            <div class="card auth-card">
-              <p id="password-eyebrow" class="kicker">Account security</p>
-              <h2>Secure your account</h2>
-              <form id="password-form" class="stack">
-                <label id="current-password-wrap">Current password<input id="current-password" type="password" autocomplete="current-password" /></label>
-                <label>New password<input id="new-password" type="password" minlength="12" autocomplete="new-password" required /></label>
-                <label>Confirm new password<input id="confirm-password" type="password" minlength="12" autocomplete="new-password" required /></label>
-                <button class="button button-primary full" type="submit">Save new password</button>
-                <button id="cancel-password" class="button button-secondary full" type="button">Cancel</button>
-              </form>
+
+            <div id="admin-nav-group" class="nav-group nav-group--admin hidden">
+              <p class="nav-group-label nav-group-label--admin">
+                <span>Admin Only</span>
+                <span class="admin-pill">Staff</span>
+              </p>
+              <button id="admin-tab-button" class="tab nav-item nav-item--admin hidden" data-tab="admin" type="button">
+                Restaurants &amp; Users
+              </button>
+              <p class="nav-group-hint">Hidden from regular restaurant accounts.</p>
             </div>
-          </div>
-        </section>
+          </nav>
 
-        <section id="denied-view" class="auth-section hidden">
-          <div class="container narrow">
-            <div class="card empty-state-card"><span class="eyebrow"><span class="eyebrow-dot"></span>Access</span><h1>No restaurant assigned yet.</h1><p>Your login works, but this account does not have an active restaurant. Ask a Chowseek administrator to assign access.</p></div>
+          <div class="sidebar-footer">
+            <span id="sidebar-email" class="sidebar-email"></span>
+            <button id="sidebar-sign-out" class="button button-secondary full" type="button">Sign out</button>
           </div>
-        </section>
+        </aside>
 
-        <section id="portal-view" class="portal hidden">
-          <div class="container">
-            <div class="portal-hero">
-              <div>
-                <span class="eyebrow"><span class="eyebrow-dot"></span>Restaurant dashboard</span>
+        <div class="workspace">
+          <header class="workspace-header">
+            <div class="workspace-heading">
+              <div class="title-row">
                 <h1 id="portal-title">Restaurant portal</h1>
-                <p id="portal-subtitle"></p>
+                <span id="admin-mode-badge" class="admin-pill hidden">Platform Admin</span>
               </div>
-              <div id="restaurant-switcher-wrap" class="switcher-wrap hidden"><label>Restaurant<select id="restaurant-switcher"></select></label></div>
+              <p id="portal-subtitle" class="workspace-sub"></p>
             </div>
 
-            <nav class="tabs" aria-label="Portal sections">
-              <button id="restaurant-tab-button" class="tab active" data-tab="restaurant" type="button">Restaurant</button>
-              <button id="placements-tab-button" class="tab" data-tab="placements" type="button">Sponsored results</button>
-              <button id="billing-tab-button" class="tab" data-tab="billing" type="button">Billing</button>
-              <button class="tab" data-tab="account" type="button">Account</button>
-              <button id="admin-tab-button" class="tab hidden" data-tab="admin" type="button">Platform admin</button>
-            </nav>
+            <div id="restaurant-switcher-wrap" class="switcher-wrap hidden">
+              <label class="switcher-label">
+                <span>Viewing restaurant <em class="admin-inline-tag">Admin</em></span>
+                <select id="restaurant-switcher"></select>
+              </label>
+            </div>
+          </header>
 
+          <main class="workspace-body">
+            <!-- Tab: Restaurant Profile -->
             <section id="tab-restaurant" class="tab-panel">
-              <div class="grid two-col">
-                <form id="restaurant-form" class="card stack">
-                  <div class="section-heading"><div><p class="kicker">Profile</p><h2>Restaurant information</h2><p class="card-copy">This is what Chowseek uses to represent your business.</p></div><span id="restaurant-status" class="badge"></span></div>
-                  <label>Name<input id="restaurant-name" maxlength="200" required /></label>
-                  <label>Address<input id="restaurant-address" maxlength="500" /></label>
-                  <div class="grid two-compact"><label>Phone<input id="restaurant-phone" maxlength="40" /></label><label>Website<input id="restaurant-website" type="url" maxlength="500" /></label></div>
-                  <label>Description<textarea id="restaurant-description" maxlength="2000" rows="5"></textarea></label>
-                  <div class="grid two-compact"><label>Latitude<input id="restaurant-latitude" type="number" min="-90" max="90" step="any" /></label><label>Longitude<input id="restaurant-longitude" type="number" min="-180" max="180" step="any" /></label></div>
-                  <div><button id="save-restaurant" class="button button-primary" type="submit">Save restaurant</button></div>
-                </form>
-                <aside class="card summary-card">
-                  <p class="kicker">At a glance</p><h2>Account limits</h2>
-                  <div class="stats"><div><strong id="stat-plan">$20 CPM</strong><span>fixed sponsorship rate</span></div><div><strong id="stat-users">—</strong><span>portal users</span></div><div><strong id="stat-placements">0 / 0</strong><span>sponsored results</span></div></div>
-                  <p class="help">Billing is based on deduplicated sponsored impressions. Limits are enforced by the database.</p>
-                </aside>
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <span class="kpi-label">Sponsorship rate</span>
+                  <strong id="stat-plan" class="kpi-value">$20 CPM</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Portal users</span>
+                  <strong id="stat-users" class="kpi-value">—</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Sponsored results</span>
+                  <strong id="stat-placements" class="kpi-value">0 / 0</strong>
+                </div>
               </div>
+
+              <form id="restaurant-form" class="panel form-stack">
+                <div class="panel-head">
+                  <div>
+                    <h2>Restaurant information</h2>
+                    <p class="panel-desc">Details shown for your business in Chowseek.</p>
+                  </div>
+                  <span id="restaurant-status" class="badge"></span>
+                </div>
+
+                <label class="field">
+                  <span>Name</span>
+                  <input id="restaurant-name" maxlength="200" required />
+                </label>
+                <label class="field">
+                  <span>Address</span>
+                  <input id="restaurant-address" maxlength="500" />
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Phone</span>
+                    <input id="restaurant-phone" maxlength="40" />
+                  </label>
+                  <label class="field">
+                    <span>Website</span>
+                    <input id="restaurant-website" type="url" maxlength="500" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Description</span>
+                  <textarea id="restaurant-description" maxlength="2000" rows="4"></textarea>
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Latitude</span>
+                    <input id="restaurant-latitude" type="number" min="-90" max="90" step="any" />
+                  </label>
+                  <label class="field">
+                    <span>Longitude</span>
+                    <input id="restaurant-longitude" type="number" min="-180" max="180" step="any" />
+                  </label>
+                </div>
+                <div class="panel-actions">
+                  <button id="save-restaurant" class="button button-primary" type="submit">Save restaurant</button>
+                  <span class="help-inline">Limits and billing are enforced by the database.</span>
+                </div>
+              </form>
             </section>
 
+            <!-- Tab: Sponsored Results -->
             <section id="tab-placements" class="tab-panel hidden">
-              <div class="grid two-col">
-                <form id="placement-form" class="card stack">
-                  <div class="section-heading"><div><p class="kicker">Sponsorship</p><h2 id="placement-form-title">New sponsored result</h2><p class="card-copy">Choose exactly how your sponsored result appears in Chowseek.</p></div><button id="cancel-placement-edit" class="button button-secondary hidden" type="button">Cancel</button></div>
-                  <label>Campaign name <span class="optional">optional</span><input id="campaign-name" maxlength="200" /></label>
-                  <label>Display name<input id="place-name" maxlength="200" required /></label>
-                  <label>Display address<input id="place-address" maxlength="500" required /></label>
-                  <label>Description<textarea id="place-description" maxlength="1500" rows="4" required></textarea></label>
-                  <div class="grid two-compact"><label>Latitude<input id="place-latitude" type="number" min="-90" max="90" step="any" required /></label><label>Longitude<input id="place-longitude" type="number" min="-180" max="180" step="any" required /></label></div>
-                  <div class="grid two-compact"><label>Starts at<input id="starts-at" type="datetime-local" required /></label><label>Ends at <span class="optional">optional</span><input id="ends-at" type="datetime-local" /></label></div>
-                  <div class="rate-callout"><strong>$20 CPM</strong><span>2¢ per deduplicated impression · USD</span></div>
-                  <label class="check-row"><input id="placement-active" type="checkbox" /><span>Placement is active</span></label>
-                  <div><button id="save-placement" class="button button-primary" type="submit">Create sponsored result</button></div>
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <span class="kpi-label">Serving now</span>
+                  <strong id="stat-serving" class="kpi-value">0</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Impressions</span>
+                  <strong id="stat-impressions" class="kpi-value">0</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Estimated spend</span>
+                  <strong id="stat-spend" class="kpi-value">$0.00</strong>
+                </div>
+              </div>
+
+              <div class="split-grid">
+                <form id="placement-form" class="panel form-stack">
+                  <div class="panel-head">
+                    <div>
+                      <h2 id="placement-form-title">New sponsored result</h2>
+                      <p class="panel-desc">Fixed rate: $20 CPM ($0.02 per deduplicated impression).</p>
+                    </div>
+                    <button id="cancel-placement-edit" class="button button-secondary hidden" type="button">Cancel</button>
+                  </div>
+
+                  <label class="field">
+                    <span>Campaign name <small class="optional">optional</small></span>
+                    <input id="campaign-name" maxlength="200" />
+                  </label>
+                  <label class="field">
+                    <span>Display name</span>
+                    <input id="place-name" maxlength="200" required />
+                  </label>
+                  <label class="field">
+                    <span>Display address</span>
+                    <input id="place-address" maxlength="500" required />
+                  </label>
+                  <label class="field">
+                    <span>Description</span>
+                    <textarea id="place-description" maxlength="1500" rows="3" required></textarea>
+                  </label>
+                  <div class="field-row">
+                    <label class="field">
+                      <span>Latitude</span>
+                      <input id="place-latitude" type="number" min="-90" max="90" step="any" required />
+                    </label>
+                    <label class="field">
+                      <span>Longitude</span>
+                      <input id="place-longitude" type="number" min="-180" max="180" step="any" required />
+                    </label>
+                  </div>
+                  <div class="field-row">
+                    <label class="field">
+                      <span>Starts at</span>
+                      <input id="starts-at" type="datetime-local" required />
+                    </label>
+                    <label class="field">
+                      <span>Ends at <small class="optional">optional</small></span>
+                      <input id="ends-at" type="datetime-local" />
+                    </label>
+                  </div>
+                  <label class="check-row">
+                    <input id="placement-active" type="checkbox" />
+                    <span>Placement is active</span>
+                  </label>
+                  <div class="panel-actions">
+                    <button id="save-placement" class="button button-primary" type="submit">Create sponsored result</button>
+                  </div>
                 </form>
-                <aside class="card summary-card"><p class="kicker">Reporting</p><h2>Placement totals</h2><div class="stats"><div><strong id="stat-serving">0</strong><span>serving now</span></div><div><strong id="stat-impressions">0</strong><span>impressions</span></div><div><strong id="stat-spend">$0.00</strong><span>estimated spend</span></div></div></aside>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <div>
+                      <h2>Your placements</h2>
+                      <p class="panel-desc">Placements serve only while active and billing is active.</p>
+                    </div>
+                    <button id="refresh-placements" class="button button-secondary" type="button">Refresh</button>
+                  </div>
+                  <div id="placements-empty" class="empty hidden">No sponsored results yet.</div>
+                  <div id="placements-list" class="item-list"></div>
+                </div>
               </div>
-              <div class="card list-card"><div class="section-heading"><div><p class="kicker">Sponsored results</p><h2>Your placements</h2></div><button id="refresh-placements" class="button button-secondary" type="button">Refresh</button></div><div id="placements-empty" class="empty hidden">No sponsored results yet.</div><div id="placements-list" class="offer-list"></div></div>
             </section>
 
+            <!-- Tab: Billing -->
             <section id="tab-billing" class="tab-panel hidden">
-              <div class="grid two-col">
-                <div class="card"><p class="kicker">Billing</p><h2>Sponsored impressions</h2><div class="stats"><div><strong id="billing-status">—</strong><span>subscription status</span></div><div><strong id="billing-plan">$20 CPM</strong><span>fixed rate</span></div><div><strong id="billing-renewal">—</strong><span>current period</span></div></div><button id="manage-billing" class="button button-primary" type="button">Manage billing</button><p id="billing-owner-note" class="help hidden">Only a restaurant owner can change billing.</p></div>
-                <div class="card accent-card"><p class="kicker">Simple usage billing</p><h2>$20 per 1,000 impressions.</h2><p>Stripe meters every accepted, deduplicated sponsored impression at 2¢. No tiers and no per-placement rate settings.</p><div class="plan-actions"><button id="start-billing" class="button button-primary" type="button">Start sponsorship billing</button></div><p class="help tax-note">Payment details are collected securely by Stripe Checkout.</p></div>
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <span class="kpi-label">Subscription status</span>
+                  <strong id="billing-status" class="kpi-value">—</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Rate</span>
+                  <strong id="billing-plan" class="kpi-value">$20 CPM</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Current period ends</span>
+                  <strong id="billing-renewal" class="kpi-value">—</strong>
+                </div>
+              </div>
+
+              <div class="panel">
+                <h2>Usage billing via Stripe</h2>
+                <p class="panel-desc">Stripe meters each deduplicated sponsored impression at $0.02 USD ($20 per 1,000 impressions). Payment details and invoices are managed in Stripe.</p>
+                <div class="btn-row">
+                  <button id="start-billing" class="button button-primary" type="button">Start sponsorship billing</button>
+                  <button id="manage-billing" class="button button-secondary" type="button">Manage billing</button>
+                </div>
+                <p id="billing-owner-note" class="help-text hidden">Only a restaurant owner can change billing.</p>
               </div>
             </section>
 
+            <!-- Tab: Account -->
             <section id="tab-account" class="tab-panel hidden">
-              <div class="grid two-col account-grid">
-                <div class="card"><p class="kicker">Account</p><h2>Sign-in details</h2><div class="stats"><div><strong id="account-email">—</strong><span>email</span></div><div><strong id="account-role">—</strong><span>access role</span></div></div><button id="change-password" class="button button-primary" type="button">Change password</button></div>
-                <div class="card"><p class="kicker">Security</p><h2>Your password stays yours.</h2><p class="card-copy">If an administrator creates or resets your password, Chowseek requires you to replace the temporary password the next time you sign in.</p></div>
+              <div class="panel">
+                <h2>Account details</h2>
+                <dl class="kv-list">
+                  <div>
+                    <dt>Email</dt>
+                    <dd id="account-email">—</dd>
+                  </div>
+                  <div>
+                    <dt>Access role</dt>
+                    <dd id="account-role">—</dd>
+                  </div>
+                </dl>
+                <div class="btn-row">
+                  <button id="change-password" class="button button-primary" type="button">Change password</button>
+                </div>
               </div>
             </section>
 
+            <!-- Tab: Platform Admin (Admin Only) -->
             <section id="tab-admin" class="tab-panel hidden">
-              <div class="admin-hero card">
-                <div><p class="kicker">Platform administration</p><h2>Restaurants and access</h2><p class="card-copy">Create restaurants and dedicated portal accounts. Restaurant users only see their assigned restaurant.</p></div><button id="refresh-admin" class="button button-secondary" type="button">Refresh users</button>
+              <div class="admin-banner">
+                <div>
+                  <strong>Admin Only — Platform Management</strong>
+                  <p>Regular restaurant users cannot see or access this page. Create restaurants, adjust user/placement limits, and manage restaurant logins here.</p>
+                </div>
+                <button id="refresh-admin" class="button button-secondary" type="button">Refresh</button>
               </div>
-              <div class="card list-card">
-                <div class="section-heading"><div><p class="kicker">Restaurants</p><h2>Restaurant accounts</h2></div></div>
-                <form id="create-restaurant-form" class="admin-inline"><input id="new-restaurant-name" placeholder="New restaurant name" maxlength="200" required /><button class="button button-primary" type="submit">Add restaurant</button></form>
-                <div id="admin-restaurants-empty" class="empty hidden">No restaurants yet. Create the first one above.</div><div id="admin-restaurants" class="admin-list"></div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>1. Restaurants</h2>
+                    <p class="panel-desc">Add a restaurant first, then click <strong>Open</strong> to view or edit its workspace.</p>
+                  </div>
+                </div>
+                <form id="create-restaurant-form" class="inline-form">
+                  <input id="new-restaurant-name" placeholder="New restaurant name" maxlength="200" required />
+                  <button class="button button-primary" type="submit">Add restaurant</button>
+                </form>
+                <div id="admin-restaurants-empty" class="empty hidden">No restaurants yet. Create the first one above.</div>
+                <div id="admin-restaurants" class="admin-list"></div>
               </div>
-              <div class="card list-card">
-                <div class="section-heading"><div><p class="kicker">Users</p><h2>Create portal account</h2><p class="card-copy">Temporary passwords must be changed by the user at first sign-in.</p></div></div>
-                <form id="create-user-form" class="admin-inline user-create-form">
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>2. Restaurant Portal Users</h2>
+                    <p class="panel-desc">Create an account assigned to one restaurant. Users are forced to replace temporary passwords on first sign-in.</p>
+                  </div>
+                </div>
+                <form id="create-user-form" class="inline-form user-create-form">
                   <input id="create-user-email" type="email" placeholder="owner@example.com" autocomplete="off" required />
-                  <input id="create-user-password" type="password" minlength="12" placeholder="Temporary password (12+ chars)" autocomplete="new-password" required />
+                  <input id="create-user-password" type="password" minlength="12" placeholder="Temp password (12+ chars)" autocomplete="new-password" required />
                   <select id="create-user-restaurant"></select>
-                  <select id="create-user-role"><option value="owner">Owner</option><option value="editor">Editor</option><option value="viewer">Viewer</option></select>
+                  <select id="create-user-role">
+                    <option value="owner">Owner</option>
+                    <option value="editor">Editor</option>
+                    <option value="viewer">Viewer</option>
+                  </select>
                   <button id="create-user-submit" class="button button-primary" type="submit">Create user</button>
                 </form>
-                <p id="create-user-empty" class="help hidden">Create a restaurant before adding a user.</p>
-                <div id="admin-users-empty" class="empty hidden">No restaurant portal users yet.</div><div id="admin-users" class="admin-list"></div>
+                <p id="create-user-empty" class="help-text hidden">Create a restaurant above before adding a user.</p>
+                <div id="admin-users-empty" class="empty hidden">No restaurant portal users yet.</div>
+                <div id="admin-users" class="admin-list"></div>
               </div>
             </section>
-          </div>
-        </section>
-      </main>
+          </main>
+        </div>
+      </section>
     </div>
     <script type="module" src="./assets/app.js"></script>
   </body>

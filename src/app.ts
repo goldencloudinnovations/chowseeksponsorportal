@@ -26,6 +26,7 @@ let recoveringPassword = location.hash.includes('type=recovery') || new URLSearc
 
 function showOnly(name:keyof typeof views){
   Object.entries(views).forEach(([key,node])=>node.classList.toggle('hidden',key!==name));
+  $('auth-topbar')?.classList.toggle('hidden',name==='portal');
   $('sign-out').classList.toggle('hidden',!(name==='portal'||name==='password'));
 }
 function notice(message='',error=false){ const node=$('notice'); node.textContent=message; node.classList.toggle('hidden',!message); node.classList.toggle('error',error); }
@@ -126,8 +127,11 @@ async function openTab(name:string){
 function renderShell(){
   const r=currentRestaurant();
   $('portal-title').textContent=r?.name??'Platform administration';
-  $('portal-subtitle').textContent=isAdmin?(r?'Manage this restaurant or open Platform Admin for all accounts.':'Create your first restaurant and account below.'):'Your restaurant profile, sponsored placements, billing, and account security.';
+  $('portal-subtitle').textContent=isAdmin?(r?'Viewing this restaurant workspace. Use Admin Only in the sidebar to manage all restaurants and users.':'Create your first restaurant and account below.'):'Manage your restaurant profile, sponsored placements, billing, and account security.';
   $('admin-tab-button').classList.toggle('hidden',!isAdmin);
+  $('admin-nav-group')?.classList.toggle('hidden',!isAdmin);
+  $('admin-mode-badge')?.classList.toggle('hidden',!isAdmin);
+  const sidebarEmail=$('sidebar-email'); if(sidebarEmail)sidebarEmail.textContent=currentUser?.email??'';
   ['restaurant-tab-button','placements-tab-button','billing-tab-button'].forEach(id=>$(id).classList.toggle('hidden',!r));
   $('restaurant-switcher-wrap').classList.toggle('hidden',!isAdmin||restaurants.length<=1);
   const switcher=$('restaurant-switcher') as HTMLSelectElement;
@@ -221,6 +225,7 @@ $('password-form').addEventListener('submit',async e=>{e.preventDefault();notice
 $('cancel-password').addEventListener('click',async()=>{if(passwordMode==='account'){showOnly('portal');await openTab('account');}});
 $('change-password').addEventListener('click',()=>showPassword('account'));
 $('sign-out').addEventListener('click',async()=>{await supabase.auth.signOut();location.reload();});
+$('sidebar-sign-out')?.addEventListener('click',async()=>{await supabase.auth.signOut();location.reload();});
 $('restaurant-switcher').addEventListener('change',async e=>{selectedRestaurantId=(e.target as HTMLSelectElement).value;resetPlacementForm();renderShell();await loadPlacements();await openTab('restaurant');});
 document.querySelectorAll<HTMLButtonElement>('.tab').forEach(button=>button.addEventListener('click',()=>openTab(button.dataset.tab??'restaurant')));
 
