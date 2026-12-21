@@ -97,10 +97,57 @@ Deno.serve(
         }
         case 'invoice.paid':
         case 'invoice.payment_failed': {
-          const subscriptionId = invoiceSubscriptionId(event.data.object as Stripe.Invoice);
+          const invoice = event.data.object as Stripe.Invoice;
+          const subscriptionId = invoiceSubscriptionId(invoice);
           if (subscriptionId) {
             const subscription = await stripe.subscriptions.retrieve(subscriptionId);
             await syncSubscription(admin, subscription, config.stripe_price_id);
+            if (event.type === 'invoice.paid' && (invoice.amount_paid ?? 0) > 0) {
+              const grossCents = invoice.amount_paid ?? 0;
+              const invoiceAny = invoice as unknown as {
+                tax?: number | null;
+                total_taxes?: Array<{ amount?: number | null }> | null;
+                customer_address?: { country?: string | null } | null;
+                billing_reason?: string | null;
+              };
+              const taxCents = typeof invoiceAny.tax === 'number'
+                ? invoiceAny.tax
+                : Array.isArray(invoiceAny.total_taxes)
+                ? invoiceAny.total_taxes.reduce((sum, t) => sum + (t?.amount ?? 0), 0)
+                : 0;
+              // Stripe Managed Payments estimate: 2.9% card + 3.5% MoR = 6.4% + $0.30.
+              const processorFeeCents = Math.round(grossCents * 0.064) + 30;
+              const { error: taxError } = await admin
+                .schema('chowseek_private')
+                .rpc('record_billing_tax_event', {
+                  p_channel: 'sponsor_stripe',
+                  p_external_transaction_id: invoice.id,
+                  p_event_type: invoiceAny.billing_reason === 'subscription_cycle' ? 'renewal' : 'charge',
+                  p_user_id: null,
+                  p_country_code: invoiceAny.customer_address?.country ?? 'US',
+                  p_currency: (invoice.currency ?? 'usd').toUpperCase(),
+                  p_product_id: 'cpm_20',
+                  p_billing_interval: 'month',
+                  p_gross_cents: grossCents,
+                  p_tax_cents: taxCents,
+                  p_platform_fee_cents: 0,
+                  p_processor_fee_cents: processorFeeCents,
+                  p_net_payout_cents: grossCents - taxCents - processorFeeCents,
+                  p_merchant_of_record: 'stripe_managed_payments',
+                  p_tax_collected_by_mor: true,
+                  p_store_environment: event.livemode ? 'live' : 'test',
+                  p_occurred_at: new Date(event.created * 1000).toISOString(),
+                  p_metadata: {
+                    restaurant_id: subscription.metadata.restaurant_id ?? null,
+                    stripe_event_id: event.id,
+                    stripe_subscription_id: subscription.id,
+                    billing_reason: invoiceAny.billing_reason ?? null,
+                  },
+                });
+              if (taxError) {
+                console.warn(JSON.stringify({ event: 'restaurant_tax_ledger_log_failed', invoice_id: invoice.id, message: taxError.message }));
+              }
+            }
           }
           break;
         }
