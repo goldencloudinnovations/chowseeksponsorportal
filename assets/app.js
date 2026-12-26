@@ -30,7 +30,8 @@ function canEditRestaurant() { if (isAdmin)
     return true; const m = currentMembership(); return m?.role === 'owner' || m?.role === 'editor'; }
 function canManageBilling() { if (isAdmin)
     return true; return currentMembership()?.role === 'owner'; }
-function billingActive(r = currentRestaurant()) { return !!r && r.active && ['active', 'trialing'].includes(r.subscription_status ?? ''); }
+function isDemoRestaurant(r = currentRestaurant()) { return Boolean(r?.feature_flags?.demo_bypass_billing); }
+function billingActive(r = currentRestaurant()) { return !!r && r.active && (isDemoRestaurant(r) || (!!r.stripe_subscription_id && ['active', 'trialing'].includes(r.subscription_status ?? ''))); }
 function money(cents, currency = 'USD') { return new Intl.NumberFormat(undefined, { style: 'currency', currency: /^[A-Z]{3}$/.test(currency) ? currency : 'USD' }).format((cents || 0) / 100); }
 function localInput(value) { if (!value)
     return ''; const d = new Date(value); const offset = d.getTimezoneOffset() * 60000; return new Date(d.getTime() - offset).toISOString().slice(0, 16); }
@@ -39,7 +40,7 @@ function iso(value) { const d = new Date(value); if (Number.isNaN(d.getTime()))
 function slugify(value) { const base = value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'restaurant'; return `${base}-${crypto.randomUUID().slice(0, 6)}`; }
 function placementStatus(p) { const now = Date.now(); if (!p.active)
     return ['Paused', '']; if (!billingActive())
-    return ['Billing inactive', 'expired']; if (new Date(p.starts_at).getTime() > now)
+    return ['Billing required', 'warning']; if (new Date(p.starts_at).getTime() > now)
     return ['Scheduled', 'scheduled']; if (p.ends_at && new Date(p.ends_at).getTime() <= now)
     return ['Ended', 'expired']; return ['Serving', 'active']; }
 function spendCents(p) { return Math.round((Number(p.impression_count || 0) * FIXED_CPM_CENTS) / 1000); }
@@ -217,6 +218,7 @@ function renderPlacements() {
         impressions += Number(p.impression_count) || 0;
         spend += spendCents(p);
     }
+    $('placements-billing-banner')?.classList.toggle('hidden', billingActive());
     $('stat-serving').textContent = String(serving);
     $('stat-impressions').textContent = impressions.toLocaleString();
     $('stat-spend').textContent = money(spend);
@@ -236,7 +238,8 @@ function renderBilling() {
     const r = currentRestaurant();
     if (!r)
         return;
-    $('billing-status').textContent = r.subscription_status ?? 'not subscribed';
+    const demo = isDemoRestaurant(r);
+    $('billing-status').textContent = r.subscription_status ?? (demo ? 'Demo account' : 'Not subscribed');
     $('billing-plan').textContent = '$20 CPM';
     $('billing-renewal').textContent = r.current_period_end ? new Date(r.current_period_end).toLocaleDateString() : '—';
     const manage = $('manage-billing');
@@ -250,6 +253,13 @@ function renderBilling() {
     if (terms && managed)
         terms.checked = false;
     start.textContent = managed ? 'Billing active' : 'Start sponsorship billing';
+    const cancel = $('cancel-billing');
+    if (cancel) {
+        const canCancel = canManageBilling() && !!r.stripe_subscription_id && ['active', 'trialing', 'past_due', 'unpaid'].includes(r.subscription_status ?? '');
+        cancel.classList.toggle('hidden', !canCancel);
+        cancel.disabled = !canCancel;
+    }
+    $('billing-invoice-wrap')?.classList.add('hidden');
     syncBillingStartButton();
     $('billing-owner-note').classList.toggle('hidden', canManageBilling());
 }
@@ -269,7 +279,7 @@ async function loadAdminUsers() {
 }
 function renderAdminRestaurants() {
     $('admin-restaurants-empty').classList.toggle('hidden', restaurants.length > 0);
-    $('admin-restaurants').innerHTML = restaurants.map(r => `<div class="admin-row"><div><strong>${esc(r.name)}</strong><span>$20 CPM · ${esc(r.subscription_status ?? 'no subscription')}</span></div><div class="admin-controls"><button class="secondary open-restaurant" data-id="${esc(r.id)}">Open</button><label>Users <input class="limit-input admin-limit" data-id="${esc(r.id)}" data-field="max_users" type="number" min="1" value="${r.max_users}" /></label><label>Placements <input class="limit-input admin-limit" data-id="${esc(r.id)}" data-field="max_placements" type="number" min="0" value="${r.max_placements}" /></label><label class="check-row compact-check"><input class="admin-active" data-id="${esc(r.id)}" type="checkbox" ${r.active ? 'checked' : ''}/><span>Active</span></label></div></div>`).join('');
+    $('admin-restaurants').innerHTML = restaurants.map(r => { const demo = isDemoRestaurant(r); return `<div class="admin-row"><div><div class="row-title"><strong>${esc(r.name)}</strong>${demo ? '<span class="badge scheduled">Demo</span>' : ''}</div><span>$20 CPM · ${esc(r.subscription_status ?? (demo ? 'demo bypass' : 'no subscription'))}</span></div><div class="admin-controls"><button class="secondary open-restaurant" data-id="${esc(r.id)}">Open</button><label>Users <input class="limit-input admin-limit" data-id="${esc(r.id)}" data-field="max_users" type="number" min="1" value="${r.max_users}" /></label><label>Placements <input class="limit-input admin-limit" data-id="${esc(r.id)}" data-field="max_placements" type="number" min="0" value="${r.max_placements}" /></label><label class="check-row compact-check"><input class="admin-demo" data-id="${esc(r.id)}" type="checkbox" ${demo ? 'checked' : ''}/><span>Demo</span></label><label class="check-row compact-check"><input class="admin-active" data-id="${esc(r.id)}" type="checkbox" ${r.active ? 'checked' : ''}/><span>Active</span></label></div></div>`; }).join('');
 }
 function renderAdminUsers() {
     $('admin-users-empty').classList.toggle('hidden', adminUsers.length > 0);
@@ -287,7 +297,7 @@ function renderAdminUsers() {
     }).join('');
 }
 function resetPlacementForm() { editingPlacementId = null; $('placement-form').reset(); $('starts-at').value = localInput(new Date().toISOString()); $('placement-form-title').textContent = 'New placement'; $('save-placement').textContent = 'Create placement'; $('cancel-placement-edit').classList.add('hidden'); }
-function fillPlacement(p) { editingPlacementId = p.id; $('campaign-name').value = p.campaign_name ?? ''; $('place-name').value = p.name; $('place-address').value = p.address; $('place-description').value = p.description; $('place-latitude').value = String(p.latitude); $('place-longitude').value = String(p.longitude); $('starts-at').value = localInput(p.starts_at); $('ends-at').value = localInput(p.ends_at); $('placement-active').checked = p.active; $('placement-form-title').textContent = 'Edit placement'; $('save-placement').textContent = 'Save changes'; $('cancel-placement-edit').classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function fillPlacement(p) { editingPlacementId = p.id; $('campaign-name').value = p.campaign_name ?? ''; $('place-name').value = p.name; $('place-address').value = p.address; $('place-apple-id').value = p.apple_place_id ?? ''; $('place-description').value = p.description; $('place-latitude').value = String(p.latitude); $('place-longitude').value = String(p.longitude); $('starts-at').value = localInput(p.starts_at); $('ends-at').value = localInput(p.ends_at); $('placement-active').checked = p.active; $('placement-form-title').textContent = 'Edit placement'; $('save-placement').textContent = 'Save changes'; $('cancel-placement-edit').classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 $('login-form').addEventListener('submit', async (event) => { event.preventDefault(); notice(); const email = $('login-email').value.trim(); const password = $('login-password').value; const { error } = await supabase.auth.signInWithPassword({ email, password }); if (error)
     return notice(error.message, true); recoveringPassword = false; await loadAccess().catch((e) => notice(e.message, true)); });
 $('reset-password').addEventListener('click', async () => { const email = $('login-email').value.trim(); if (!email)
@@ -320,7 +330,7 @@ $('placement-form').addEventListener('submit', async (e) => { e.preventDefault()
     return; const r = currentRestaurant(); if (!r)
     return; try {
     const wasEditing = !!editingPlacementId;
-    const payload = { restaurant_id: r.id, advertiser_name: r.name, campaign_name: $('campaign-name').value.trim() || null, name: $('place-name').value.trim(), address: $('place-address').value.trim(), description: $('place-description').value.trim(), latitude: Number($('place-latitude').value), longitude: Number($('place-longitude').value), starts_at: iso($('starts-at').value), ends_at: $('ends-at').value ? iso($('ends-at').value) : null, active: $('placement-active').checked, updated_at: new Date().toISOString() };
+    const payload = { restaurant_id: r.id, advertiser_name: r.name, campaign_name: $('campaign-name').value.trim() || null, name: $('place-name').value.trim(), address: $('place-address').value.trim(), apple_place_id: $('place-apple-id').value.trim() || null, description: $('place-description').value.trim(), latitude: Number($('place-latitude').value), longitude: Number($('place-longitude').value), starts_at: iso($('starts-at').value), ends_at: $('ends-at').value ? iso($('ends-at').value) : null, active: $('placement-active').checked, updated_at: new Date().toISOString() };
     const result = editingPlacementId ? await supabase.from('sponsored_results').update(payload).eq('id', editingPlacementId) : await supabase.from('sponsored_results').insert(payload);
     if (result.error)
         throw result.error;
@@ -349,6 +359,7 @@ $('placements-list').addEventListener('click', async (event) => { const target =
         return notice(error.message, true);
     await loadPlacements();
 } });
+$('go-to-billing')?.addEventListener('click', () => openTab('billing'));
 $('billing-terms-accepted')?.addEventListener('change', syncBillingStartButton);
 $('start-billing').addEventListener('click', async () => { const r = currentRestaurant(); if (!r || !canManageBilling())
     return; const terms = $('billing-terms-accepted'); if (!terms?.checked) {
@@ -368,6 +379,50 @@ $('manage-billing').addEventListener('click', async () => { const r = currentRes
 }
 catch (error) {
     notice(error instanceof Error ? error.message : String(error), true);
+} });
+$('cancel-billing')?.addEventListener('click', async () => { const r = currentRestaurant(); if (!r || !canManageBilling())
+    return; if (!confirm('Cancel sponsorship now? Any accrued $20 CPM impression balance will be billed immediately, and your sponsored pins will stop showing on the map. Restaurants already saved by users stay in their library as normal non-sponsored listings.'))
+    return; const btn = $('cancel-billing'); btn.disabled = true; notice(); $('billing-invoice-wrap')?.classList.add('hidden'); try {
+    const { data, error } = await supabase.functions.invoke('restaurant-stripe-portal', { body: { restaurant_id: r.id, action: 'cancel' } });
+    if (error) {
+        let message = error.message || 'Could not cancel sponsorship.';
+        let invoiceUrl = null;
+        const response = error?.context;
+        if (response && typeof response.clone === 'function') {
+            try {
+                const payload = await response.clone().json();
+                if (typeof payload?.error === 'string')
+                    message = payload.error;
+                if (typeof payload?.invoice_url === 'string')
+                    invoiceUrl = payload.invoice_url;
+            }
+            catch { }
+        }
+        if (invoiceUrl) {
+            const link = $('billing-invoice-link');
+            if (link)
+                link.href = invoiceUrl;
+            $('billing-invoice-wrap')?.classList.remove('hidden');
+        }
+        notice(message, true);
+        await loadAccess();
+        await openTab('billing');
+        return;
+    }
+    if (data?.error) {
+        notice(String(data.error), true);
+        return;
+    }
+    const paid = Number(data?.amount_paid_cents ?? 0);
+    notice(paid > 0 ? `Sponsorship canceled. Final usage balance (${money(paid)}) paid.` : 'Sponsorship canceled.');
+    await loadAccess();
+    await openTab('billing');
+}
+catch (error) {
+    notice(error instanceof Error ? error.message : String(error), true);
+}
+finally {
+    btn.disabled = false;
 } });
 $('create-restaurant-form').addEventListener('submit', async (e) => { e.preventDefault(); const name = $('new-restaurant-name').value.trim(); if (!name)
     return; const { error } = await supabase.from('restaurants').insert({ name, slug: slugify(name) }); if (error)
@@ -401,6 +456,11 @@ $('admin-restaurants').addEventListener('change', async (e) => { const target = 
         await invoke('restaurant-admin-users', { action: 'update_restaurant', restaurant_id: id, [target.dataset.field ?? 'max_users']: Number(target.value) });
     if (target.classList.contains('admin-active'))
         await invoke('restaurant-admin-users', { action: 'update_restaurant', restaurant_id: id, active: target.checked });
+    if (target.classList.contains('admin-demo')) {
+        const existing = restaurants.find(x => x.id === id);
+        const flags = { ...(existing?.feature_flags ?? {}), demo_bypass_billing: target.checked };
+        await invoke('restaurant-admin-users', { action: 'update_restaurant', restaurant_id: id, feature_flags: flags });
+    }
     notice('Restaurant settings saved.');
     await loadAccess();
     await openTab('admin');
