@@ -253,6 +253,10 @@
                     <input id="place-address" maxlength="500" required />
                   </label>
                   <label class="field">
+                    <span>Apple Place ID <small class="optional">optional</small></span>
+                    <input id="place-apple-id" maxlength="200" placeholder="e.g. I1234567890ABCDEF" />
+                  </label>
+                  <label class="field">
                     <span>Description</span>
                     <textarea id="place-description" maxlength="1500" rows="3" required></textarea>
                   </label>
@@ -328,7 +332,9 @@
                 <div class="btn-row">
                   <button id="start-billing" class="button button-primary" type="button">Start sponsorship billing</button>
                   <button id="manage-billing" class="button button-secondary" type="button">Manage billing</button>
+                  <button id="cancel-billing" class="button danger hidden" type="button">Cancel sponsorship</button>
                 </div>
+                <p id="billing-invoice-wrap" class="help-text hidden">Outstanding balance required before canceling: <a id="billing-invoice-link" target="_blank" rel="noopener noreferrer">Pay invoice in Stripe</a></p>
                 <p id="billing-owner-note" class="help-text hidden">Only a restaurant owner can change billing.</p>
               </div>
             </section>
